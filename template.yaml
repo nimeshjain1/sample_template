@@ -104,6 +104,18 @@ spec:
             - 'Open a PR with the fix'
             - 'Report drift only, do not open PRs'
 
+    - title: Repository
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: Repository Location
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+
   steps:
     - id: fetch-base
       name: Fetch skeleton
@@ -125,14 +137,10 @@ spec:
       name: Publish to GitHub
       action: publish:github
       input:
-        allowedHosts:
-          - github.com
-        description: ${{ parameters.description if parameters.description else parameters.name }}
         repoUrl: ${{ parameters.repoUrl }}
+        description: ${{ parameters.description }}
         defaultBranch: main
-        deleteBranchOnMerge: true
-        repoVisibility: private
-        protectDefaultBranch: false
+        repoVisibility: public
 
     - id: register
       name: Register in catalog

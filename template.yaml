@@ -141,6 +141,7 @@ spec:
         description: ${{ parameters.description }}
         defaultBranch: main
         repoVisibility: public
+        protectDefaultBranch: false
 
     - id: register
       name: Register in catalog

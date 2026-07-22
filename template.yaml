@@ -1,0 +1,156 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: self-healing-service
+  title: Service (Self-Healing Catalog)
+  description: >
+    Scaffolds a service whose catalog-info.yaml is kept in sync with its README
+    by the Catalog Reconciliation Agent. The description field is intentionally
+    optional, the agent will backfill it from the README.
+  tags:
+    - recommended
+    - nodejs
+    - self-healing
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+spec:
+  owner: platform-team
+  type: service
+
+  parameters:
+    - title: Service identity
+      required:
+        - name
+        - owner
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Unique name for the component. Lowercase, dashes only.
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          ui:autofocus: true
+          ui:help: 'Example, payments-ledger-api'
+
+        description:
+          title: Description
+          type: string
+          description: >
+            Optional. Leave this blank and the reconciliation agent will derive
+            it from your README on the first scheduled run.
+          ui:widget: textarea
+          ui:options:
+            rows: 3
+          ui:placeholder: 'Leave empty to let the agent fill this in from README.md'
+
+        owner:
+          title: Owner
+          type: string
+          description: Group or user that owns this component.
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind:
+                - Group
+                - User
+
+        system:
+          title: System
+          type: string
+          description: Optional. System this component belongs to.
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+
+        lifecycle:
+          title: Lifecycle
+          type: string
+          default: experimental
+          enum:
+            - experimental
+            - production
+            - deprecated
+
+    - title: Repository location
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: Repository Location
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+
+    - title: Reconciliation settings
+      properties:
+        autoHeal:
+          title: Enable catalog self-healing
+          type: boolean
+          default: true
+          description: >
+            When enabled, the agent will open pull requests to correct drifted
+            metadata in catalog-info.yaml.
+
+        healingMode:
+          title: Healing mode
+          type: string
+          default: pull-request
+          enum:
+            - pull-request
+            - report-only
+          enumNames:
+            - 'Open a PR with the fix'
+            - 'Report drift only, do not open PRs'
+
+  steps:
+    - id: fetch-base
+      name: Fetch skeleton
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          system: ${{ parameters.system }}
+          lifecycle: ${{ parameters.lifecycle }}
+          autoHeal: ${{ parameters.autoHeal }}
+          healingMode: ${{ parameters.healingMode }}
+          destination: ${{ parameters.repoUrl | parseRepoUrl }}
+          repoUrl: ${{ parameters.repoUrl }}
+
+    - id: publish
+      name: Publish to GitHub
+      action: publish:github
+      input:
+        allowedHosts:
+          - github.com
+        description: ${{ parameters.description if parameters.description else parameters.name }}
+        repoUrl: ${{ parameters.repoUrl }}
+        defaultBranch: main
+        deleteBranchOnMerge: true
+        repoVisibility: private
+        protectDefaultBranch: false
+
+    - id: register
+      name: Register in catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+        catalogInfoPath: '/catalog-info.yaml'
+
+  output:
+    links:
+      - title: Repository
+        url: ${{ steps['publish'].output.remoteUrl }}
+      - title: Open in catalog
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}
+    text:
+      - title: Description left blank?
+        content: |
+          No problem. The Catalog Reconciliation Agent runs on a schedule and
+          will open a pull request populating the description from your
+          README.md. Review and merge it and the catalog stays accurate.

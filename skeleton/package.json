@@ -1,0 +1,10 @@
+{
+  "name": "${{ values.name }}",
+  "version": "0.1.0",
+  "private": true,
+  "description": "${{ values.description }}",
+  "scripts": {
+    "dev": "node src/index.js",
+    "test": "echo \"no tests yet\" && exit 0"
+  }
+}

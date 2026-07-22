@@ -1,0 +1,24 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  {% if values.description %}
+  description: ${{ values.description }}
+  {% else %}
+  description: ''
+  {% endif %}
+  annotations:
+    github.com/project-slug: ${{ values.destination.owner + "/" + values.destination.repo }}
+    backstage.io/techdocs-ref: dir:.
+    catalog-agent/auto-heal: '${{ values.autoHeal }}'
+    catalog-agent/healing-mode: '${{ values.healingMode }}'
+    catalog-agent/readme-path: 'README.md'
+  tags:
+    - ${{ values.lifecycle }}
+spec:
+  type: service
+  lifecycle: ${{ values.lifecycle }}
+  owner: ${{ values.owner }}
+  {% if values.system %}
+  system: ${{ values.system }}
+  {% endif %}
